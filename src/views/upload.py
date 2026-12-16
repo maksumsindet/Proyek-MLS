@@ -95,8 +95,8 @@ def render_upload_page() -> None:
         index_label="Input & Eksplorasi Awal",
         title="Unggah dan Inspeksi Dataset",
         subtitle=(
-            "Unggah file CSV berbatas maksimal 5 MB, 5.000 baris, dan 30 variabel, "
-            "atau muat dataset contoh untuk menguji alur Supervised dan Unsupervised Learning."
+            "Unggah dataset dalam format CSV dengan ketentuan: maksimal 5 MB, 5.000 baris, dan 30 variabel, "
+            "atau muat contoh dataset untuk analisis berbasis Supervised dan Unsupervised Learning."
         ),
     )
 
@@ -111,7 +111,7 @@ def render_upload_page() -> None:
         render_empty_state(
             title="Belum ada dataset yang dimuat",
             body=(
-                "Unggah berkas CSV pada panel sebelah kiri atau pilih salah satu dataset contoh "
+                "Unggah dataset pada panel sebelah kiri atau pilih salah satu contoh dataset "
                 "di sebelah kanan untuk melihat pratinjau data, ringkasan variabel, dan statistik deskriptif."
             ),
             cta_label="Kembali ke Beranda",

@@ -60,11 +60,11 @@ Daftar anggota diurutkan menaik berdasarkan NIM:
 ### Unsupervised Learning (Baseline & Advanced Clustering)
 - K-Means (Baseline)
 - Agglomerative Clustering (Hierarchical)
-- **Fuzzy C-Means / FCM (Advanced Clustering)**
-- **Gaussian Mixture Model / GMM - EM (Advanced Clustering)**
-- **DBSCAN (Advanced Clustering)**
-- **Graph-Based Louvain Clustering (Advanced Clustering)**
-- **Mean-Shift / Seeking Clustering (Advanced Clustering)**
+- Fuzzy C-Means / FCM (Advanced Clustering)
+- Gaussian Mixture Model / GMM - EM (Advanced Clustering)
+- DBSCAN (Advanced Clustering)
+- Graph-Based Louvain Clustering (Advanced Clustering)
+- Mean-Shift / Seeking Clustering (Advanced Clustering)
 
 ## Dataset Contoh untuk Pengujian
 
