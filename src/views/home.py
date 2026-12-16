@@ -26,7 +26,7 @@ TEAM_MEMBERS = [
     (
         "24031030028",
         "Jesica Meilia Mutiara Anjani",
-        "Modul Gaussian Mixture Model (GMM - EM) dan Visualisasi Evaluasi Model",
+        "Modul Gaussian Mixture Model (GMM) dan Visualisasi Evaluasi Model",
     ),
     (
         "24031030029",
@@ -54,7 +54,7 @@ WORKFLOW_TEXT = (
 METHOD_CARDS = [
     (
         "Supervised: Klasifikasi",
-        "Random Forest, Decision Tree, Support Vector Machine (SVC), AdaBoost, Bagging, "
+        "Random Forest, Decision Tree, Support Vector Machine (SVM), AdaBoost, Bagging, "
         "Gradient Boosting, dan Logistic Regression",
     ),
     (
