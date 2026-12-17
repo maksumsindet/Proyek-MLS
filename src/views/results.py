@@ -1,4 +1,4 @@
-"""Results and CSV Export page (Hasil dan Unduh) for StatML Studio."""
+"""Halaman hasil analisis, riwayat percobaan, dan unduh file."""
 
 from __future__ import annotations
 
@@ -25,17 +25,16 @@ from src.ui.components import (
 from src.model.unsupervised import plot_cluster_scatter_2d
 from src.views.options import PAGE_SUPERVISED, PAGE_UNSUPERVISED
 
-
 def _render_supervised_tab(sup_res: dict[str, Any] | None) -> None:
     if sup_res is None:
         show_notice("info", "Belum ada hasil Supervised Learning pada sesi ini.")
         nav_button("Jalankan Supervised Learning", key="res_tab_go_sup", target_page=PAGE_SUPERVISED)
         return
 
-    render_section_header(f"Model Terakhir: {sup_res['algorithm']} - {sup_res['task']}")
+    render_section_header(f"Model Terakhir - {sup_res['algorithm']} - {sup_res['task']}")
     st.caption(
-        f"Target: {sup_res['target_col']} | Fitur: {', '.join(sup_res['feature_cols'])} | "
-        f"Train {sup_res['n_train']} / Test {sup_res['n_test']}"
+        f"Target {sup_res['target_col']}, fitur {', '.join(sup_res['feature_cols'])}, "
+        f"latih {sup_res['n_train']} dan uji {sup_res['n_test']}"
     )
     for msg in sup_res.get("warnings", []):
         show_notice("warning", msg)
@@ -88,17 +87,16 @@ def _render_supervised_tab(sup_res: dict[str, Any] | None) -> None:
                 key="download_sup_model_res",
             )
 
-
 def _render_unsupervised_tab(uns_res: dict[str, Any] | None) -> None:
     if uns_res is None:
         show_notice("info", "Belum ada hasil Unsupervised Learning pada sesi ini.")
         nav_button("Jalankan Unsupervised Learning", key="res_tab_go_uns", target_page=PAGE_UNSUPERVISED)
         return
 
-    render_section_header(f"Clustering Terakhir: {uns_res['algorithm']}")
+    render_section_header(f"Clustering Terakhir - {uns_res['algorithm']}")
     st.caption(
-        f"Fitur berjumlah {len(uns_res['feature_cols'])}: {', '.join(uns_res['feature_cols'])} | "
-        f"Observasi: {uns_res['n_samples']:,} | Scaling: {uns_res['scaling_method']}"
+        f"Fitur berjumlah {len(uns_res['feature_cols'])} yaitu {', '.join(uns_res['feature_cols'])}, "
+        f"observasi {uns_res['n_samples']:,}, scaling {uns_res['scaling_method']}"
     )
     m = uns_res["metrics"]
     render_metric_strip(
@@ -145,7 +143,6 @@ def _render_unsupervised_tab(uns_res: dict[str, Any] | None) -> None:
                 key="download_uns_model_res",
             )
 
-
 def _render_history_tab(history: list[dict[str, Any]]) -> None:
     render_section_header("Riwayat Eksperimen Sesi Ini")
     if not history:
@@ -174,15 +171,13 @@ def _render_history_tab(history: list[dict[str, Any]]) -> None:
             st.session_state["experiment_history"] = []
             st.rerun()
 
-
 def render_results_page() -> None:
-    """Render consolidated analysis results, model comparison history, and CSV downloads."""
     render_page_header(
-        index_label="Evaluasi & Ekspor",
-        title="Hasil Analisis dan Unduh Laporan CSV",
+        index_label="Evaluasi dan Ekspor",
+        title="Hasil Analisis dan Unduh Laporan dan Model",
         subtitle=(
             "Tinjau ringkasan evaluasi model Supervised dan Unsupervised Learning, "
-            "bandingkan riwayat eksperimen, dan unduh hasil prediksi maupun keanggotaan cluster dalam format CSV."
+            "bandingkan riwayat eksperimen, serta unduh hasil CSV dan model terlatih."
         ),
     )
 
@@ -195,13 +190,15 @@ def render_results_page() -> None:
             title="Belum ada hasil analisis yang tersedia",
             body=(
                 "Jalankan minimal satu analisis pada modul Supervised Learning atau Unsupervised Learning "
-                "untuk menampilkan tabel evaluasi dan mengaktifkan tombol unduh CSV."
+                "untuk menampilkan tabel evaluasi dan mengaktifkan tombol unduh CSV dan model."
             ),
             cta_label="Buka Supervised Learning",
             target_page=PAGE_SUPERVISED,
             key="res_empty_sup_btn",
+            secondary_cta_label="Buka Unsupervised Learning",
+            secondary_target_page=PAGE_UNSUPERVISED,
+            secondary_key="res_empty_uns_btn",
         )
-        nav_button("Atau Buka Unsupervised Learning", key="res_empty_uns_btn", target_page=PAGE_UNSUPERVISED)
         return
 
     tab_sup, tab_uns, tab_hist = st.tabs(

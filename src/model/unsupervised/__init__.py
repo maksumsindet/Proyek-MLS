@@ -1,5 +1,3 @@
-"""Unsupervised learning: clustering algorithms, pipeline, evaluation, and charts."""
-
 from src.model.unsupervised.algorithms import CLUSTERING_ALGORITHMS, get_clustering_notes
 from src.model.unsupervised.diagnostics import plot_algorithm_diagnostic
 from src.model.unsupervised.fcm import FuzzyCMeans

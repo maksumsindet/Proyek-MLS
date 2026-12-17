@@ -1,4 +1,4 @@
-"""Graph-based Louvain community detection on a k-NN similarity graph."""
+"""Pembuatan graf k-NN dan clustering komunitas Louvain."""
 
 from __future__ import annotations
 
@@ -8,15 +8,12 @@ import networkx as nx
 import numpy as np
 from sklearn.neighbors import NearestNeighbors
 
-
 def _edge_weight(d: float, sigma: float, weight_mode: str) -> float:
     if weight_mode == "RBF":
         return float(np.exp(-(d ** 2) / (2.0 * (sigma ** 2))))
     return float(1.0 / (1.0 + d))
 
-
 def build_knn_graph(X: np.ndarray, k_knn: int, weight_mode: str) -> nx.Graph:
-    """Build an undirected weighted k-NN graph (max weight kept for mutual edges)."""
     n_samples = len(X)
     nn = NearestNeighbors(n_neighbors=k_knn + 1, metric="euclidean")
     nn.fit(X)
@@ -38,9 +35,7 @@ def build_knn_graph(X: np.ndarray, k_knn: int, weight_mode: str) -> nx.Graph:
                 G.add_edge(i, j, weight=w)
     return G
 
-
 def fit_louvain(X: np.ndarray, params: dict[str, Any], random_state: int):
-    """Return (labels, algo_metrics, graph) from Louvain modularity maximization."""
     n_samples = len(X)
     k_knn = min(int(params.get("n_neighbors", 10)), n_samples - 1)
     resolution = float(params.get("resolution", 1.0))

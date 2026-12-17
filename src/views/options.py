@@ -1,4 +1,4 @@
-"""Page names and shared selectbox option mappings."""
+"""Daftar nama halaman dan pilihan opsi di UI."""
 
 PAGE_HOME = "Beranda"
 PAGE_UPLOAD = "Unggah Data"

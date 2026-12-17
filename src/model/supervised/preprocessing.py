@@ -1,4 +1,4 @@
-"""Data cleaning, target validation, train/test split, and preprocessing pipeline."""
+"""Pembersihan data, cek target, split data latih dan uji, serta preprocessing fitur."""
 
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ from src.model.supervised.algorithms import NONLINEAR_REGRESSION
 from src.model.transforms import (
     build_numeric_imputer,
     build_numeric_transformer,
+    validate_no_infinite,
     validate_numeric_transform,
 )
-
 
 def clean_rows(
     df: pd.DataFrame,
@@ -26,7 +26,6 @@ def clean_rows(
     feature_cols: list[str],
     impute_strategy: str,
 ) -> tuple[pd.DataFrame, int, int]:
-    """Drop rows with missing target (and missing features when requested)."""
     if not feature_cols:
         raise ValueError("Pilih minimal satu variabel fitur sebelum menjalankan model.")
     if target_col in feature_cols:
@@ -48,8 +47,19 @@ def clean_rows(
             f"Observasi valid terlalu sedikit ({len(work_df)} baris). "
             "Minimal diperlukan 10 baris valid."
         )
-    return work_df, dropped_target_na, dropped_feature_na
 
+    empty_cols = [c for c in feature_cols if work_df[c].isna().all()]
+    if empty_cols:
+        raise ValueError(f"Kolom fitur berikut kosong seluruhnya: {', '.join(empty_cols)}.")
+
+    for col in feature_cols:
+        if pd.api.types.is_bool_dtype(work_df[col]):
+            work_df[col] = work_df[col].astype(int)
+
+    num_cols = work_df[feature_cols].select_dtypes(include=["number"]).columns.tolist()
+    if num_cols:
+        validate_no_infinite(work_df[num_cols].to_numpy(dtype=float), context="fitur numerik")
+    return work_df, dropped_target_na, dropped_feature_na
 
 def prepare_target(
     y: pd.Series,
@@ -57,7 +67,6 @@ def prepare_target(
     task: str,
     test_size: float,
 ) -> tuple[pd.Series, pd.Series | None, str]:
-    """Validate and convert target; return (y, stratify_arg, split_note)."""
     if task != "Klasifikasi":
         y_num = pd.to_numeric(y, errors="coerce")
         if y_num.isna().any():
@@ -65,6 +74,7 @@ def prepare_target(
                 f"Variabel target '{target_col}' mengandung nilai non-numerik sehingga "
                 "tidak dapat dijalankan sebagai Regresi."
             )
+        validate_no_infinite(y_num.to_numpy(dtype=float), context="target")
         return y_num.astype(float), None, "Pembagian acak data latih dan data uji."
 
     if pd.api.types.is_float_dtype(y) and y.nunique() > 20:
@@ -72,7 +82,10 @@ def prepare_target(
             f"Variabel '{target_col}' bertipe numerik kontinu dengan {y.nunique()} nilai unik. "
             "Pilih tugas Regresi atau pilih kolom kategori sebagai target."
         )
-    y = y.astype(str)
+    if pd.api.types.is_numeric_dtype(y) and not pd.api.types.is_bool_dtype(y) and bool((y % 1 == 0).all()):
+        y = y.astype(int).astype(str)
+    else:
+        y = y.astype(str)
     n_classes = int(y.nunique())
     if n_classes < 2:
         raise ValueError("Klasifikasi membutuhkan minimal 2 kelas target yang berbeda.")
@@ -83,9 +96,7 @@ def prepare_target(
         return y, y, "Stratified split aktif untuk menjaga proporsi kelas."
     return y, None, "Stratified split dilewati karena ada kelas dengan jumlah sampel sangat kecil."
 
-
 def split_data(X: pd.DataFrame, y: pd.Series, stratify: Any, test_size: float, random_state: int):
-    """Thin wrapper around train_test_split returning X_train, X_test, y_train, y_test."""
     return train_test_split(
         X,
         y,
@@ -94,14 +105,12 @@ def split_data(X: pd.DataFrame, y: pd.Series, stratify: Any, test_size: float, r
         stratify=stratify,
     )
 
-
 def balanced_test_split(
     X: pd.DataFrame,
     y: pd.Series,
     test_size: float,
     random_state: int,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, str]:
-    """Sample an equal number of real observations per class for the test set."""
     counts = y.value_counts()
     if int(counts.min()) < 2:
         X_tr, X_te, y_tr, y_te = split_data(X, y, None, test_size, random_state)
@@ -135,7 +144,6 @@ def balanced_test_split(
     note = f"Data uji seimbang aktif: {n_per_class} observasi asli per kelas di data uji."
     return X.iloc[train_pos], X.iloc[test_pos], y.iloc[train_pos], y.iloc[test_pos], note
 
-
 def build_preprocessor(
     X_train: pd.DataFrame,
     feature_cols: list[str],
@@ -143,7 +151,6 @@ def build_preprocessor(
     scale_numeric: bool,
     transform_method: str = "none",
 ) -> ColumnTransformer:
-    """Impute, optionally transform (Box-Cox/Yeo-Johnson/log1p), scale, and encode features."""
     num_cols = X_train.select_dtypes(include=["number"]).columns.tolist()
     cat_cols = [c for c in feature_cols if c not in num_cols]
 
@@ -151,8 +158,7 @@ def build_preprocessor(
     if num_cols:
         imputer = build_numeric_imputer(impute_strategy)
         if transform_method != "none":
-            X_imputed = imputer.fit_transform(X_train[num_cols].to_numpy(dtype=float))
-            validate_numeric_transform(X_imputed, transform_method)
+            validate_numeric_transform(X_train[num_cols].to_numpy(dtype=float), transform_method)
 
         num_steps: list[tuple[str, Any]] = [("imputer", imputer)]
         num_tx = build_numeric_transformer(transform_method)
@@ -173,9 +179,7 @@ def build_preprocessor(
 
     return ColumnTransformer(transformers=transformers, verbose_feature_names_out=False)
 
-
 def nonlinear_basis_step(task: str, algo_name: str, params: dict[str, Any]) -> tuple[str, Any] | None:
-    """Return polynomial/B-spline basis step for nonlinear regression, else None."""
     if task != "Regresi" or algo_name != NONLINEAR_REGRESSION:
         return None
     degree = int(params.get("degree", 2))

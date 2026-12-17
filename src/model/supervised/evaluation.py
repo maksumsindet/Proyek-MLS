@@ -1,4 +1,4 @@
-"""Evaluation metrics and feature importance for fitted supervised pipelines."""
+"""Perhitungan metrik evaluasi, peringatan data imbalanced, dan tabel prediksi."""
 
 from __future__ import annotations
 
@@ -21,9 +21,7 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 
-
 def extract_feature_importance(pipeline: Pipeline) -> pd.DataFrame | None:
-    """Extract feature importance or absolute coefficients from fitted pipeline."""
     model = pipeline.named_steps["model"]
     try:
         feature_names = list(pipeline.named_steps["preprocessor"].get_feature_names_out())
@@ -50,9 +48,7 @@ def extract_feature_importance(pipeline: Pipeline) -> pd.DataFrame | None:
     fi_df = pd.DataFrame({"Fitur": feature_names, "Kepentingan": importances})
     return fi_df.sort_values("Kepentingan", ascending=False).head(15).reset_index(drop=True)
 
-
 def _roc_from_proba(y_test: pd.Series, proba: np.ndarray, classes: list[str]):
-    """Return (roc_auc, roc_data) for binary or multiclass probabilities."""
     if len(classes) == 2 and y_test.nunique() == 2:
         pos_label = classes[1]
         y_bin = (y_test.values == pos_label).astype(int)
@@ -66,16 +62,17 @@ def _roc_from_proba(y_test: pd.Series, proba: np.ndarray, classes: list[str]):
             return None, None
     return None, None
 
+def _safe_col(df: pd.DataFrame, name: str) -> str:
+    return name if name not in df.columns else f"{name}_Model"
 
 def evaluate_classification(pipeline, X_test, y_test, y_pred, labels, target_col) -> dict[str, Any]:
-    """Compute classification metrics, report, confusion matrix, ROC, and predictions."""
     report_dict = classification_report(y_test, y_pred, labels=labels, output_dict=True, zero_division=0)
     report_df = pd.DataFrame(report_dict).T.reset_index().rename(columns={"index": "Kelas / Ringkasan"})
 
     pred_df = X_test.copy()
-    pred_df[f"Aktual ({target_col})"] = y_test.values
-    pred_df[f"Prediksi ({target_col})"] = y_pred
-    pred_df["Status_Prediksi"] = np.where(y_test.values == y_pred, "Benar", "Salah")
+    pred_df[_safe_col(pred_df, f"Aktual ({target_col})")] = y_test.values
+    pred_df[_safe_col(pred_df, f"Prediksi ({target_col})")] = y_pred
+    pred_df[_safe_col(pred_df, "Status_Prediksi")] = np.where(y_test.values == y_pred, "Benar", "Salah")
 
     roc_auc_val, roc_data = None, None
     if hasattr(pipeline, "predict_proba"):
@@ -104,9 +101,7 @@ def evaluate_classification(pipeline, X_test, y_test, y_pred, labels, target_col
         "predictions_df": pred_df.reset_index(drop=True),
     }
 
-
 def evaluate_regression(X_test, y_test, y_pred, n_features: int, target_col: str) -> dict[str, Any]:
-    """Compute regression metrics (R2, adjusted R2, RMSE, MAE, MAPE) and predictions."""
     y_true = np.asarray(y_test, dtype=float)
     y_hat = np.asarray(y_pred, dtype=float)
     residuals = y_true - y_hat
@@ -123,10 +118,10 @@ def evaluate_regression(X_test, y_test, y_pred, n_features: int, target_col: str
         mape = float(np.mean(np.abs((y_true[nonzero] - y_hat[nonzero]) / y_true[nonzero])) * 100.0)
 
     pred_df = X_test.copy()
-    pred_df[f"Aktual ({target_col})"] = y_true
-    pred_df[f"Prediksi ({target_col})"] = np.round(y_hat, 4)
-    pred_df["Residual"] = np.round(residuals, 4)
-    pred_df["Abs_Error"] = np.round(np.abs(residuals), 4)
+    pred_df[_safe_col(pred_df, f"Aktual ({target_col})")] = y_true
+    pred_df[_safe_col(pred_df, f"Prediksi ({target_col})")] = np.round(y_hat, 4)
+    pred_df[_safe_col(pred_df, "Residual")] = np.round(residuals, 4)
+    pred_df[_safe_col(pred_df, "Abs_Error")] = np.round(np.abs(residuals), 4)
 
     return {
         "metrics": {
@@ -142,14 +137,12 @@ def evaluate_regression(X_test, y_test, y_pred, n_features: int, target_col: str
         "predictions_df": pred_df.reset_index(drop=True),
     }
 
-
 def check_class_imbalance_warnings(
     y_all: pd.Series,
     y_train: pd.Series,
     y_test: pd.Series,
     labels: list[str],
 ) -> list[str]:
-    """Detect severe class imbalance or classes missing from train/test splits."""
     warnings: list[str] = []
     counts = y_all.value_counts()
     if not counts.empty:
@@ -159,7 +152,7 @@ def check_class_imbalance_warnings(
         max_cnt = int(counts.max())
         min_pct = (min_cnt / len(y_all)) * 100.0
         ratio = max_cnt / max(min_cnt, 1)
-        if ratio >= 5.0 or min_pct < 10.0:
+        if ratio >= 5.0 or (min_pct < 10.0 and ratio >= 2.0):
             warnings.append(
                 f"Data target sangat tidak seimbang: kelas minoritas '{min_cls}' hanya "
                 f"{min_cnt} observasi atau {min_pct:.2f}% dibanding '{max_cls}' sebanyak "
@@ -184,7 +177,6 @@ def check_class_imbalance_warnings(
 
     return warnings
 
-
 def build_class_distribution(
     y_all: pd.Series,
     y_train_before: pd.Series,
@@ -192,7 +184,6 @@ def build_class_distribution(
     y_test: pd.Series,
     labels: list[str],
 ) -> pd.DataFrame:
-    """Summarize per-class counts across total, train (before/after resampling), and test sets."""
     total_counts = y_all.value_counts()
     tr_before_counts = y_train_before.value_counts()
     tr_after_counts = pd.Series(y_train_after).value_counts()
@@ -215,7 +206,7 @@ def build_class_distribution(
             note = "Tidak ada di data uji"
         elif n_tr_before == 0:
             note = "Tidak ada di data latih"
-        elif pct < 10.0:
+        elif pct < 10.0 and ratio >= 2.0:
             note = "Minoritas (<10%)"
         elif n_total == max_cnt and ratio >= 5.0:
             note = "Mayoritas"

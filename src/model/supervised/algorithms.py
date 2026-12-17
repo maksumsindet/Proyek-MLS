@@ -1,4 +1,4 @@
-"""Supervised algorithm catalogue and short methodological notes."""
+"""Daftar algoritma klasifikasi dan regresi beserta penjelasan singkatnya."""
 
 from __future__ import annotations
 
@@ -24,7 +24,6 @@ REGRESSION_ALGORITHMS: list[str] = [
     "Gradient Boosting Regressor",
 ]
 
-# Algorithms whose numeric features are standardized by default in the UI
 SCALE_BY_DEFAULT: set[str] = {
     "Support Vector Machine (SVC)",
     "Support Vector Regression (SVR)",
@@ -91,7 +90,5 @@ ALGORITHM_NOTES: dict[str, str] = {
     ),
 }
 
-
 def get_algorithm_notes(algo_name: str) -> str:
-    """Return concise Indonesian methodological note for a supervised algorithm."""
     return ALGORITHM_NOTES.get(algo_name, "Algoritma pembelajaran terawasi berbasis CPU.")

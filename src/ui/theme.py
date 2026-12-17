@@ -1,24 +1,17 @@
-"""Color palette (UNY Blue) and shared Plotly chart theme."""
+"""Warna aplikasi dan tema grafik Plotly."""
 
 from __future__ import annotations
 
 import plotly.graph_objects as go
 
 PALETTE = {
-    "bg": "#EEF3FA",
     "surface": "#FFFFFF",
-    "sidebar": "#FFFFFF",
     "border": "#DDE6F2",
     "border_strong": "#94A3B8",
     "ink": "#0F172A",
     "ink_secondary": "#475569",
     "primary": "#002D72",
-    "primary_hover": "#0B4F9C",
-    "primary_soft": "#EAF2FC",
     "accent": "#002D72",
-    "accent_hover": "#0B4F9C",
-    "accent_active": "#001F52",
-    "gold": "#D4A017",
 }
 
 CHART_COLORS = [
@@ -34,7 +27,6 @@ CHART_COLORS = [
 
 NOISE_COLOR = "#7A8490"
 
-
 def _axis_style(title: str) -> dict:
     return dict(
         title_text=title,
@@ -46,7 +38,6 @@ def _axis_style(title: str) -> dict:
         title_font=dict(color=PALETTE["ink"]),
     )
 
-
 def apply_chart_theme(
     fig: go.Figure,
     title: str,
@@ -54,7 +45,6 @@ def apply_chart_theme(
     y_title: str = "",
     height: int = 430,
 ) -> go.Figure:
-    """Apply consistent UNY Blue Bento Plotly styling with accessible contrast."""
     fig.update_layout(
         title=dict(
             text=title,

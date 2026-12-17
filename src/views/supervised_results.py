@@ -1,4 +1,4 @@
-"""Result rendering for Supervised Learning evaluation."""
+"""Tampilan metrik, grafik, dan tabel hasil Supervised Learning."""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from src.ui.components import (
     show_table,
 )
 from src.views.options import PAGE_RESULTS
-
 
 def _render_classification_results(res: dict[str, Any]) -> None:
     metrics = res["metrics"]
@@ -59,14 +58,8 @@ def _render_classification_results(res: dict[str, Any]) -> None:
         with st.expander("Ringkasan Distribusi Kelas", expanded=expanded_dist):
             show_table(res["class_distribution"])
 
-    if res.get("class_distribution") is not None:
-        expanded_dist = bool(res.get("warnings") or res.get("imbalance_strategy", "none") != "none")
-        with st.expander("Ringkasan Distribusi Kelas (Deteksi & Penanganan Imbalanced)", expanded=expanded_dist):
-            show_table(res["class_distribution"])
-
     with st.expander("Laporan Klasifikasi Detail per Kelas", expanded=False):
         show_table(res["classification_report"].round(4))
-
 
 def _render_regression_results(res: dict[str, Any]) -> None:
     metrics = res["metrics"]
@@ -89,13 +82,11 @@ def _render_regression_results(res: dict[str, Any]) -> None:
     if res["feature_importance"] is not None:
         show_chart(plot_feature_importance(res["feature_importance"]))
 
-
 def render_supervised_results(res: dict[str, Any]) -> None:
-    """Render evaluation metrics, plots, and prediction preview for supervised results."""
-    render_section_header(f"Hasil Evaluasi: {res['algorithm']}")
-    imb_note = f" | {res['imbalance_note']}" if res.get("imbalance_note") else ""
+    render_section_header(f"Hasil Evaluasi {res['algorithm']}")
+    imb_note = f" {res['imbalance_note']}" if res.get("imbalance_note") else ""
     st.caption(
-        f"Data latih: {res['n_train']:,} observasi | Data uji: {res['n_test']:,} observasi | "
+        f"Data latih {res['n_train']:,} observasi, data uji {res['n_test']:,} observasi. "
         f"{res['split_note']}{imb_note}"
     )
     for msg in res.get("warnings", []):

@@ -1,12 +1,10 @@
-"""Dataset profiling: variable summaries and task recommendation."""
+"""Ringkasan kolom dataset dan rekomendasi jenis analisis."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-
 def build_column_summary(df: pd.DataFrame) -> pd.DataFrame:
-    """Create variable summary table including dtype, missing counts, and cardinality."""
     rows = []
     n_rows = len(df)
     for col in df.columns:
@@ -26,9 +24,7 @@ def build_column_summary(df: pd.DataFrame) -> pd.DataFrame:
         )
     return pd.DataFrame(rows)
 
-
 def build_categorical_summary(df: pd.DataFrame, cat_cols: list[str]) -> pd.DataFrame:
-    """Summarize categorical variables: unique count, mode, and mode frequency."""
     rows = []
     for c in cat_cols:
         top_val = df[c].mode(dropna=True)
@@ -42,15 +38,13 @@ def build_categorical_summary(df: pd.DataFrame, cat_cols: list[str]) -> pd.DataF
         )
     return pd.DataFrame(rows)
 
-
 def infer_supervised_task(series: pd.Series) -> tuple[str, str]:
-    """Recommend Classification or Regression from target column characteristics."""
     clean = series.dropna()
     if clean.empty:
         return "Klasifikasi", "Variabel target kosong setelah menghapus missing value."
 
     n_unique = int(clean.nunique())
-    if not pd.api.types.is_numeric_dtype(clean):
+    if pd.api.types.is_bool_dtype(clean) or not pd.api.types.is_numeric_dtype(clean):
         return "Klasifikasi", f"Target bertipe kategorik/teks dengan {n_unique} kelas unik."
 
     is_integer_like = bool((clean % 1 == 0).all())

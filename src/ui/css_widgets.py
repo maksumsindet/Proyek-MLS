@@ -1,8 +1,8 @@
-"""Widget CSS: UNY Blue floating sidebar, buttons, inputs, tables, and responsive rules."""
+"""CSS untuk sidebar, tombol, input, tabel, dan tampilan layar kecil."""
 
 WIDGET_CSS = """
 [data-testid="stSidebar"] {
-    background-color: var(--sidebar-bg);
+    background-color: var(--surface);
     border-right: 1px solid var(--border-subtle);
 }
 
@@ -46,25 +46,64 @@ WIDGET_CSS = """
     background-color: var(--primary-soft);
     border: 1px solid #D8E7FA;
     border-radius: 12px;
-    padding: 0.8rem 0.9rem;
+    padding: 0.85rem 0.9rem;
     margin-top: 1rem;
-    font-size: 0.82rem;
-    line-height: 1.48;
     color: var(--ink-primary);
-    overflow-wrap: anywhere;
-    word-break: break-word;
 }
 
 .sidebar-status-title {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--primary);
-    margin-bottom: 0.4rem;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid #D8E7FA;
 }
 
-/* Sidebar navigation buttons (no radio circles) */
+.sidebar-status-item {
+    padding: 0.3rem 0;
+}
+
+.sidebar-status-item + .sidebar-status-item {
+    border-top: 1px solid rgba(0, 45, 114, 0.08);
+    margin-top: 0.15rem;
+    padding-top: 0.45rem;
+}
+
+.sidebar-status-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    line-height: 1.3;
+}
+
+.sidebar-status-label .icon-lead {
+    margin-right: 0;
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sidebar-status-val {
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+    padding-left: 1.28rem;
+    margin-top: 0.12rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.sidebar-status-val.is-active {
+    color: var(--primary);
+    font-weight: 600;
+}
+
 [data-testid="stSidebar"] p,
 [data-testid="stSidebar"] span,
 [data-testid="stSidebar"] label {
@@ -112,7 +151,6 @@ WIDGET_CSS = """
     font-weight: 600 !important;
 }
 
-/* Buttons */
 .stButton > button,
 .stDownloadButton > button {
     min-height: 44px !important;
@@ -168,13 +206,35 @@ div[data-baseweb="input"] > div,
     background-color: var(--surface) !important;
 }
 
-/* Unified Bento cards for native containers, expanders, charts, dataframes, and tabs */
 [data-testid="stVerticalBlockBorderWrapper"],
 [data-testid="stExpander"] {
     background-color: var(--surface) !important;
     border: 1px solid var(--border-subtle) !important;
     border-radius: 14px !important;
     box-shadow: var(--shadow-card) !important;
+}
+
+.st-key-upload_panels [data-testid="stColumn"] {
+    background-color: var(--surface) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--shadow-card) !important;
+    padding: 1.15rem 1.25rem !important;
+}
+
+.panel-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    line-height: 1.3;
+    margin: 0 0 0.45rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.panel-title .icon-lead {
+    margin-right: 0;
 }
 
 [data-testid="stPlotlyChart"],
@@ -206,8 +266,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
     box-shadow: var(--shadow-card) !important;
 }
 
-/* HTML tables */
-.editorial-table {
+.info-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
@@ -220,7 +279,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
     box-shadow: var(--shadow-card);
 }
 
-.editorial-table th {
+.info-table th {
     background-color: #F4F8FD;
     color: var(--primary);
     font-weight: 700;
@@ -229,14 +288,18 @@ button[data-baseweb="tab"][aria-selected="true"] {
     border-bottom: 1px solid var(--border-subtle);
 }
 
-.editorial-table td {
+.info-table td {
     padding: 0.6rem 0.9rem;
     border-bottom: 1px solid var(--border-subtle);
     color: var(--ink-primary);
     vertical-align: top;
 }
 
-.editorial-table tbody tr:last-child td {
+.info-table td.mono-val {
+    font-size: 0.86rem;
+}
+
+.info-table tbody tr:last-child td {
     border-bottom: none;
 }
 
@@ -253,7 +316,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .card-grid-3,
-    .card-grid-2 {
+    .home-overview-grid {
         grid-template-columns: 1fr;
     }
     .topbar-search {
@@ -268,7 +331,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
     .metric-strip {
         grid-template-columns: 1fr;
     }
-    .paper-card {
+    .info-card {
         padding: 0.95rem 1rem;
     }
 }

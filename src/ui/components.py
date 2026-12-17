@@ -1,4 +1,4 @@
-"""Reusable Streamlit layout components and small display helpers."""
+"""Komponen tampilan dan tombol navigasi Streamlit."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ import streamlit as st
 from src.ui.css_base import BASE_CSS
 from src.ui.css_widgets import WIDGET_CSS
 
-
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _PAGE_ICONS = {
     "Beranda": "bi-house-door",
@@ -25,9 +24,7 @@ _PAGE_ICONS = {
     "Hasil dan Unduh": "bi-file-earmark-arrow-down",
 }
 
-
 def load_uny_logo_data_uri() -> str:
-    """Return base64 data URI for assets/Logo_UNY.png, or empty string if missing."""
     logo_path = os.path.join(_PROJECT_ROOT, "assets", "Logo_UNY.png")
     if not os.path.exists(logo_path):
         return ""
@@ -35,14 +32,10 @@ def load_uny_logo_data_uri() -> str:
         b64 = base64.b64encode(f.read()).decode("ascii")
     return f"data:image/png;base64,{b64}"
 
-
 def inject_styles() -> None:
-    """Inject Google Fonts and the editorial-academic CSS."""
     st.html(f"<style>{BASE_CSS}{WIDGET_CSS}</style>")
 
-
 def stretch_kwargs(widget_fn: Callable[..., Any]) -> dict[str, Any]:
-    """Return width='stretch' on Streamlit >= 1.48 or use_container_width=True on older builds."""
     params = inspect.signature(widget_fn).parameters
     if "width" in params:
         return {"width": "stretch"}
@@ -50,17 +43,12 @@ def stretch_kwargs(widget_fn: Callable[..., Any]) -> dict[str, Any]:
         return {"use_container_width": True}
     return {}
 
-
 def show_chart(fig: go.Figure | None) -> None:
-    """Render a Plotly figure at full container width (skips None)."""
     if fig is not None:
         st.plotly_chart(fig, theme=None, **stretch_kwargs(st.plotly_chart))
 
-
 def show_table(df: pd.DataFrame, hide_index: bool = True) -> None:
-    """Render a DataFrame at full container width."""
     st.dataframe(df, hide_index=hide_index, **stretch_kwargs(st.dataframe))
-
 
 _NOTICE_ICONS = {
     "success": "bi-check-circle-fill",
@@ -69,9 +57,7 @@ _NOTICE_ICONS = {
     "error": "bi-x-circle-fill",
 }
 
-
 def show_notice(kind: str, message: str) -> None:
-    """Render a crisp Bento status banner with a Bootstrap Icon."""
     icon = _NOTICE_ICONS.get(kind, "bi-info-circle-fill")
     st.html(
         f'<div class="status-banner status-{html.escape(kind)}">'
@@ -80,9 +66,7 @@ def show_notice(kind: str, message: str) -> None:
         f"</div>"
     )
 
-
 def fmt_metric(val: Any, decimals: int = 4) -> str:
-    """Format metric values: None -> N/A, int with separators, float rounded."""
     if val is None:
         return "N/A"
     if isinstance(val, int):
@@ -91,11 +75,8 @@ def fmt_metric(val: Any, decimals: int = 4) -> str:
         return f"{val:.{decimals}f}"
     return str(val)
 
-
 def navigate_to(page_name: str) -> None:
-    """Schedule navigation safely before sidebar radio re-instantiation."""
     st.session_state["pending_page"] = page_name
-
 
 def nav_button(
     label: str,
@@ -104,7 +85,6 @@ def nav_button(
     primary: bool = False,
     stretch: bool = False,
 ) -> None:
-    """Button that navigates to another page when clicked."""
     extra = stretch_kwargs(st.button) if stretch else {}
     st.button(
         label,
@@ -115,13 +95,11 @@ def nav_button(
         **extra,
     )
 
-
 def render_topbar(active_page: str) -> None:
-    """Render top Bento bar with Bootstrap Icon context indicator and Tim E UNY badge."""
     icon = _PAGE_ICONS.get(active_page, "bi-grid")
     st.html(
         f"""
-        <div class="topbar-bento">
+        <div class="topbar">
             <div class="topbar-search"><i class="bi {icon} icon-lead"></i>StatML Studio / {html.escape(active_page)}</div>
             <div class="topbar-profile">
                 <span class="topbar-avatar">TE</span>
@@ -131,9 +109,7 @@ def render_topbar(active_page: str) -> None:
         """
     )
 
-
 def render_page_header(index_label: str, title: str, subtitle: str) -> None:
-    """Render editorial top-ruled page header."""
     st.html(
         f"""
         <div class="page-header">
@@ -144,9 +120,7 @@ def render_page_header(index_label: str, title: str, subtitle: str) -> None:
         """
     )
 
-
 def render_section_header(title: str, icon: str | None = None) -> None:
-    """Render section title with an optional leading Bootstrap Icon."""
     icon_html = f'<i class="bi {icon} icon-lead"></i>' if icon else ""
     st.html(
         f"""
@@ -156,9 +130,7 @@ def render_section_header(title: str, icon: str | None = None) -> None:
         """
     )
 
-
 def render_metric_strip(items: Iterable[tuple[str, ...]]) -> None:
-    """Render responsive Bento KPI strip (3-tuples or 4-tuples with Bootstrap icon)."""
     cards = []
     for item in items:
         label, value, note = item[0], item[1], item[2]
@@ -181,15 +153,16 @@ def render_metric_strip(items: Iterable[tuple[str, ...]]) -> None:
         )
     st.html(f'<div class="metric-strip">{"".join(cards)}</div>')
 
-
 def render_empty_state(
     title: str,
     body: str,
     cta_label: str,
     target_page: str,
     key: str,
+    secondary_cta_label: str | None = None,
+    secondary_target_page: str | None = None,
+    secondary_key: str | None = None,
 ) -> None:
-    """Render informative empty state with actionable navigation."""
     st.html(
         f"""
         <div class="empty-state-box">
@@ -198,18 +171,26 @@ def render_empty_state(
         </div>
         """
     )
-    nav_button(cta_label, key=key, target_page=target_page, primary=True)
-
+    if secondary_cta_label and secondary_target_page and secondary_key:
+        c1, c2, _ = st.columns([1, 1, 1.2], gap="medium")
+        with c1:
+            nav_button(cta_label, key=key, target_page=target_page, primary=True, stretch=True)
+        with c2:
+            nav_button(
+                secondary_cta_label,
+                key=secondary_key,
+                target_page=secondary_target_page,
+                stretch=True,
+            )
+    else:
+        nav_button(cta_label, key=key, target_page=target_page, primary=True)
 
 def add_history(entry: dict[str, str]) -> None:
-    """Append one experiment summary row to the session history."""
     history = st.session_state.get("experiment_history", [])
     history.append(entry)
     st.session_state["experiment_history"] = history
 
-
 def model_download_button(label: str, model_obj: Any, filename: str, key: str) -> None:
-    """Render a download button for a serialized pickle model."""
     from src.model import serialize_model
 
     st.download_button(

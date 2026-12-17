@@ -1,4 +1,4 @@
-"""Result rendering for Unsupervised Learning evaluation."""
+"""Tampilan metrik, grafik, dan tabel hasil Unsupervised Learning."""
 
 from __future__ import annotations
 
@@ -24,12 +24,10 @@ from src.model.unsupervised import (
 )
 from src.views.options import PAGE_RESULTS
 
-
 def render_unsupervised_results(res: dict[str, Any]) -> None:
-    """Render clustering metrics, 2D projection, profile heatmap, and membership table."""
-    render_section_header(f"Hasil Clustering: {res['algorithm']}")
+    render_section_header(f"Hasil Clustering {res['algorithm']}")
     st.caption(
-        f"Observasi dianalisis: {res['n_samples']:,} | Scaling: {res['scaling_method']} | "
+        f"Observasi dianalisis {res['n_samples']:,}, scaling {res['scaling_method']}. "
         f"{res['metric_note']}"
     )
 

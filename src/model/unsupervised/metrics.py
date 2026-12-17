@@ -1,6 +1,8 @@
-"""Feature scaling, internal validity metrics, and DBSCAN eps heuristic."""
+"""Scaling fitur, estimasi eps DBSCAN, dan metrik evaluasi clustering."""
 
 from __future__ import annotations
+
+from typing import Any
 
 import numpy as np
 from sklearn.metrics import (
@@ -12,26 +14,25 @@ from sklearn.metrics import (
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
 
+def fit_scaler(X: np.ndarray, scaling_method: str) -> tuple[np.ndarray, Any | None]:
+    if scaling_method == "StandardScaler":
+        scaler = StandardScaler()
+        return scaler.fit_transform(X), scaler
+    if scaling_method == "MinMaxScaler":
+        scaler = MinMaxScaler()
+        return scaler.fit_transform(X), scaler
+    return X.copy(), None
 
 def scale_matrix(X: np.ndarray, scaling_method: str) -> np.ndarray:
-    """Apply StandardScaler, MinMaxScaler, or no scaling."""
-    if scaling_method == "StandardScaler":
-        return StandardScaler().fit_transform(X)
-    if scaling_method == "MinMaxScaler":
-        return MinMaxScaler().fit_transform(X)
-    return X.copy()
-
+    return fit_scaler(X, scaling_method)[0]
 
 def kth_neighbor_distances(X: np.ndarray, k: int, metric: str = "euclidean") -> np.ndarray:
-    """Distance from each point to its k-th nearest neighbor (excluding itself)."""
     nn = NearestNeighbors(n_neighbors=k + 1, metric=metric)
     nn.fit(X)
     distances, _ = nn.kneighbors(X)
     return distances[:, -1]
 
-
 def suggest_dbscan_eps(X_scaled: np.ndarray, k: int = 5) -> float:
-    """Suggest a sensible DBSCAN eps from the 80th percentile of k-NN distances."""
     n = len(X_scaled)
     if n < 3:
         return 0.5
@@ -39,12 +40,10 @@ def suggest_dbscan_eps(X_scaled: np.ndarray, k: int = 5) -> float:
     eps = float(np.percentile(kth_neighbor_distances(X_scaled, k_eff), 80))
     return round(max(eps, 0.05), 3)
 
-
 def compute_internal_metrics(
     X_scaled: np.ndarray,
     labels: np.ndarray,
 ) -> tuple[float | None, float | None, float | None, np.ndarray | None, str]:
-    """Compute Silhouette, Davies-Bouldin, and Calinski-Harabasz safely (noise excluded)."""
     non_noise = labels != -1
     X_eval = X_scaled[non_noise]
     labels_eval = labels[non_noise]

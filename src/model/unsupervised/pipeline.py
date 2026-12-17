@@ -1,4 +1,4 @@
-"""End-to-end clustering analysis: prepare features, fit, evaluate, project, profile."""
+"""Alur utama analisis clustering, proyeksi 2D, dan profil tiap cluster."""
 
 from __future__ import annotations
 
@@ -11,18 +11,16 @@ from sklearn.decomposition import PCA
 from src.model.transforms import (
     build_numeric_imputer,
     build_numeric_transformer,
+    validate_no_infinite,
     validate_numeric_transform,
 )
-from src.model.unsupervised.metrics import compute_internal_metrics, scale_matrix
+from src.model.unsupervised.metrics import compute_internal_metrics, fit_scaler
 from src.model.unsupervised.models import fit_clustering
-
 
 def cluster_name(label: int) -> str:
     return "Noise (-1)" if int(label) == -1 else f"Cluster {int(label)}"
 
-
 def _prepare_features(df: pd.DataFrame, feature_cols: list[str], impute_strategy: str):
-    """Validate numeric features and impute or drop missing rows."""
     if not feature_cols:
         raise ValueError("Pilih minimal satu fitur numerik untuk analisis clustering.")
     non_numeric = [c for c in feature_cols if not pd.api.types.is_numeric_dtype(df[c])]
@@ -34,17 +32,22 @@ def _prepare_features(df: pd.DataFrame, feature_cols: list[str], impute_strategy
 
     work_df = df.copy()
     feat_df = work_df[feature_cols]
+    empty_cols = [c for c in feature_cols if feat_df[c].isna().all()]
+    if empty_cols:
+        raise ValueError(f"Kolom fitur berikut kosong seluruhnya: {', '.join(empty_cols)}.")
+
+    validate_no_infinite(feat_df.to_numpy(dtype=float), context="fitur numerik")
+
     if impute_strategy == "hapus_baris":
         valid_mask = feat_df.notna().all(axis=1)
         work_df = work_df.loc[valid_mask].reset_index(drop=True)
-        return work_df, work_df[feature_cols].to_numpy(dtype=float), int((~valid_mask).sum())
+        return work_df, work_df[feature_cols].to_numpy(dtype=float), int((~valid_mask).sum()), None
 
-    X_raw = build_numeric_imputer(impute_strategy).fit_transform(feat_df.to_numpy(dtype=float))
-    return work_df, X_raw, 0
-
+    imputer = build_numeric_imputer(impute_strategy)
+    X_raw = imputer.fit_transform(feat_df.to_numpy(dtype=float))
+    return work_df, X_raw, 0, imputer
 
 def _project_2d(X_scaled, centers, feature_cols, random_state):
-    """Return (coords_2d, centers_2d, axis_labels) for visualization."""
     n_samples, n_features = X_scaled.shape
     if n_features == 1:
         rng = np.random.default_rng(int(random_state))
@@ -62,17 +65,19 @@ def _project_2d(X_scaled, centers, feature_cols, random_state):
     c2d = None if centers is None else pca.transform(centers)
     return coords, c2d, labels
 
-
-def _build_profile(work_df: pd.DataFrame, feature_cols: list[str], cluster_col: pd.Series) -> pd.DataFrame:
-    """Per-cluster means on the original feature scale, with counts and proportions."""
+def _build_profile(
+    work_df: pd.DataFrame,
+    feature_cols: list[str],
+    cluster_col: pd.Series,
+    cluster_col_name: str = "Cluster",
+) -> pd.DataFrame:
     src = work_df[feature_cols].copy()
-    src["Cluster"] = cluster_col
-    counts = src["Cluster"].value_counts()
-    profile_df = src.groupby("Cluster")[feature_cols].mean().round(4).reset_index()
-    profile_df.insert(1, "Jumlah", profile_df["Cluster"].map(counts))
+    grp = pd.Series(cluster_col.to_numpy(), index=src.index, name=cluster_col_name)
+    counts = grp.value_counts()
+    profile_df = src.groupby(grp)[feature_cols].mean().round(4).reset_index()
+    profile_df.insert(1, "Jumlah", profile_df[cluster_col_name].map(counts))
     profile_df.insert(2, "Proporsi (%)", (profile_df["Jumlah"] / len(src) * 100.0).round(2))
     return profile_df
-
 
 def run_unsupervised_analysis(
     df: pd.DataFrame,
@@ -84,8 +89,7 @@ def run_unsupervised_analysis(
     random_state: int = 42,
     transform_method: str = "none",
 ) -> dict[str, Any]:
-    """Run clustering pipeline, internal evaluation, 2D projection, and profile tables."""
-    work_df, X_raw, dropped_na = _prepare_features(df, feature_cols, impute_strategy)
+    work_df, X_raw, dropped_na, imputer = _prepare_features(df, feature_cols, impute_strategy)
     n_samples = X_raw.shape[0]
     if n_samples < 6:
         raise ValueError(
@@ -100,7 +104,7 @@ def run_unsupervised_analysis(
     else:
         X_proc = X_raw
 
-    X_scaled = scale_matrix(X_proc, scaling_method)
+    X_scaled, scaler = fit_scaler(X_proc, scaling_method)
     fit = fit_clustering(algo_name, X_scaled, params, random_state)
     labels = fit.labels
 
@@ -117,10 +121,12 @@ def run_unsupervised_analysis(
     coords_2d, centers_2d, axis_labels = _project_2d(X_scaled, fit.centers, feature_cols, random_state)
 
     result_df = work_df.copy()
-    result_df["Cluster"] = [cluster_name(lbl) for lbl in labels]
+    cluster_col_name = "Hasil_Cluster" if "Cluster" in work_df.columns else "Cluster"
+    result_df[cluster_col_name] = [cluster_name(lbl) for lbl in labels]
     for cname, col_vals in fit.extra_cols.items():
         result_df[cname] = col_vals
 
+    profile_src = pd.DataFrame(X_raw, columns=feature_cols)
     n_valid = int(len([c for c in np.unique(labels) if c != -1]))
     return {
         "algorithm": algo_name,
@@ -144,13 +150,20 @@ def run_unsupervised_analysis(
         "coords_2d": coords_2d,
         "centers_2d": centers_2d,
         "axis_labels": axis_labels,
-        "profile_df": _build_profile(work_df, feature_cols, result_df["Cluster"]),
+        "profile_df": _build_profile(
+            profile_src, feature_cols, result_df[cluster_col_name], cluster_col_name
+        ),
         "result_df": result_df,
         "diagnostic_data": diagnostic,
         "model_bundle": {
             "algorithm": algo_name,
             "feature_cols": list(feature_cols),
+            "impute_strategy": impute_strategy,
+            "transform_method": transform_method,
             "scaling_method": scaling_method,
+            "imputer": imputer,
+            "transformer": tx,
+            "scaler": scaler,
             "model": fit.model,
         },
     }

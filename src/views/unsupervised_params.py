@@ -1,4 +1,4 @@
-"""Parameter controls and scaled matrix preview for Unsupervised Learning."""
+"""Pengaturan parameter dan estimasi awal eps untuk Unsupervised Learning."""
 
 from __future__ import annotations
 
@@ -7,8 +7,12 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import streamlit as st
-from sklearn.impute import SimpleImputer
 
+from src.model.transforms import (
+    build_numeric_imputer,
+    build_numeric_transformer,
+    validate_numeric_transform,
+)
 from src.model.unsupervised import scale_matrix
 from src.model.unsupervised.algorithms import (
     AGGLOMERATIVE,
@@ -20,25 +24,39 @@ from src.model.unsupervised.algorithms import (
     MEAN_SHIFT,
 )
 
-
 def preview_scaled_matrix(
     df: pd.DataFrame,
     feature_cols: list[str],
     scaling_method: str,
+    impute_strategy: str = "median",
+    transform_method: str = "none",
 ) -> np.ndarray | None:
-    """Build quick scaled matrix for DBSCAN eps suggestion."""
     if not feature_cols:
         return None
-    X = SimpleImputer(strategy="median").fit_transform(df[feature_cols].to_numpy(dtype=float))
-    return scale_matrix(X, scaling_method)
-
+    try:
+        feat_df = df[feature_cols]
+        if impute_strategy == "hapus_baris":
+            clean_df = feat_df.dropna()
+            if len(clean_df) < 3:
+                return None
+            X = clean_df.to_numpy(dtype=float)
+        else:
+            if any(feat_df[c].isna().all() for c in feature_cols):
+                return None
+            X = build_numeric_imputer(impute_strategy).fit_transform(feat_df.to_numpy(dtype=float))
+        tx = build_numeric_transformer(transform_method)
+        if tx is not None:
+            validate_numeric_transform(X, transform_method)
+            X = tx.fit_transform(X)
+        return scale_matrix(X, scaling_method)
+    except Exception:
+        return None
 
 def render_clustering_params(
     algo_name: str,
     n_rows: int,
     suggested_eps: float,
 ) -> dict[str, Any]:
-    """Render basic parameter controls matching the selected clustering algorithm."""
     params: dict[str, Any] = {}
     max_k = max(2, min(12, n_rows - 1))
     default_k = min(3, max_k)
@@ -46,7 +64,7 @@ def render_clustering_params(
 
     if algo_name == KMEANS:
         with p1:
-            params["n_clusters"] = st.slider("Jumlah cluster (k)", 2, max_k, default_k, 1, key="uns_km_k")
+            params["n_clusters"] = st.slider("Jumlah cluster k", 2, max_k, default_k, 1, key="uns_km_k")
         with p2:
             params["init"] = st.selectbox("Inisialisasi centroid", ["k-means++", "random"], key="uns_km_init")
         with p3:
@@ -60,9 +78,9 @@ def render_clustering_params(
 
     elif algo_name == FCM:
         with p1:
-            params["n_clusters"] = st.slider("Jumlah cluster (c)", 2, max_k, default_k, 1, key="uns_fcm_k")
+            params["n_clusters"] = st.slider("Jumlah cluster c", 2, max_k, default_k, 1, key="uns_fcm_k")
         with p2:
-            params["m"] = st.slider("Derajat fuzziness (m)", 1.2, 3.5, 2.0, 0.1, key="uns_fcm_m")
+            params["m"] = st.slider("Derajat fuzziness m", 1.2, 3.5, 2.0, 0.1, key="uns_fcm_m")
         with p3:
             params["max_iter"] = st.slider("Iterasi maksimal", 50, 300, 150, 25, key="uns_fcm_iter")
 
@@ -79,7 +97,7 @@ def render_clustering_params(
     elif algo_name == DBSCAN_NAME:
         with p1:
             params["eps"] = st.number_input(
-                "Radius ketetanggaan (eps)",
+                "Radius ketetanggaan eps",
                 min_value=0.01,
                 max_value=50.0,
                 value=float(suggested_eps),
@@ -88,14 +106,18 @@ def render_clustering_params(
                 help="Nilai awal diestimasi dari persentil ke-80 jarak k-NN.",
             )
         with p2:
-            params["min_samples"] = st.slider("Minimal sampel inti (minPts)", 2, min(25, n_rows), 5, 1, key="uns_db_min")
+            max_min_pts = max(3, min(25, n_rows))
+            params["min_samples"] = st.slider(
+                "Minimal sampel inti minPts", 2, max_min_pts, min(5, max_min_pts), 1, key="uns_db_min"
+            )
         with p3:
             params["metric"] = st.selectbox("Metrik jarak", ["euclidean", "manhattan"], key="uns_db_met")
 
     elif algo_name == LOUVAIN:
         with p1:
+            max_knn = max(4, min(30, n_rows - 1))
             params["n_neighbors"] = st.slider(
-                "Jumlah tetangga k-NN", 3, min(30, max(3, n_rows - 1)), min(10, max(3, n_rows - 1)), 1, key="uns_lv_knn"
+                "Jumlah tetangga k-NN", 3, max_knn, min(10, max_knn), 1, key="uns_lv_knn"
             )
         with p2:
             params["resolution"] = st.slider("Resolusi komunitas", 0.3, 2.5, 1.0, 0.1, key="uns_lv_res")

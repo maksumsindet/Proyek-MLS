@@ -1,5 +1,3 @@
-"""Streamlit view modules for StatML Studio."""
-
 from src.views.home import render_home_page
 from src.views.options import PAGES
 from src.views.results import render_results_page

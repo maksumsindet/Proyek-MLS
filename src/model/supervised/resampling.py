@@ -1,4 +1,4 @@
-"""Leak-free training-set imbalanced class handling (class weight, resampling, SMOTE)."""
+"""Penanganan data imbalanced khusus pada data latih."""
 
 from __future__ import annotations
 
@@ -6,18 +6,15 @@ import numpy as np
 from sklearn.neighbors import NearestNeighbors
 from sklearn.utils.class_weight import compute_sample_weight
 
-
 def _shuffle(X: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
     order = rng.permutation(len(y))
     return X[order], y[order]
-
 
 def _smote_class(
     X_cls: np.ndarray,
     n_needed: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Synthesize n_needed minority points using k-NN interpolation (duplicates if n == 1)."""
     if len(X_cls) < 2:
         idx = rng.integers(0, len(X_cls), size=n_needed)
         return X_cls[idx]
@@ -32,14 +29,12 @@ def _smote_class(
     alpha = rng.random((n_needed, 1))
     return X_cls[base_idx] + alpha * (X_cls[partner_idx] - X_cls[base_idx])
 
-
 def resample_training_data(
     X: np.ndarray,
     y: np.ndarray,
     method: str,
     random_state: int = 42,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, str]:
-    """Apply imbalanced handling to training data only; return (X, y, sample_weight, note)."""
     if method == "none":
         return X, y, None, ""
 

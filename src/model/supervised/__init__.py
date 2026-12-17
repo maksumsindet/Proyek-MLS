@@ -1,5 +1,3 @@
-"""Supervised learning: algorithm catalogue, pipeline, evaluation, and charts."""
-
 from src.model.supervised.algorithms import (
     CLASSIFICATION_ALGORITHMS,
     NONLINEAR_REGRESSION,

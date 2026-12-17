@@ -1,4 +1,4 @@
-"""Home page (Beranda)."""
+"""Halaman Beranda aplikasi."""
 
 from __future__ import annotations
 
@@ -11,27 +11,27 @@ TEAM_MEMBERS = [
     (
         "24031030001",
         "Muhammad Dahron Mustofa Maksum",
-        "Arsitektur Aplikasi, Modul Fuzzy C-Means, Pipeline Unsupervised, dan Integrasi Deployment",
+        "Arsitektur Aplikasi, Pengembangan Pipeline Supervised dan Unsupervised, Penanganan Data Imbalanced, Implementasi UI, dan Deployment Streamlit",
     ),
     (
         "24031030002",
         "Chitra Rumaisha Ulfa",
-        "Modul Graph-Based Louvain Clustering, Validasi Dataset, dan Dokumentasi Pengguna",
+        "Perancangan Konten Beranda dan Modul Unggah Data, Kajian Metode Louvain Clustering, Pengecekan Deployment, serta Dokumentasi README",
     ),
     (
         "24031030009",
         "Muhammad Ridlolloh",
-        "Modul Supervised Learning Klasifikasi dan Pipeline Preprocessing Data",
+        "Pengujian Fungsional Aplikasi, Evaluasi Kasus Data Imbalanced, Identifikasi Bug Antarmuka, serta Validasi Hasil Evaluasi Model",
     ),
     (
         "24031030028",
         "Jesica Meilia Mutiara Anjani",
-        "Modul Gaussian Mixture Model (GMM) dan Visualisasi Evaluasi Model",
+        "Riset dan Perancangan Referensi Desain UI/UX, Penyesuaian Deskripsi Metode Analisis, serta Koordinasi Tim",
     ),
     (
         "24031030029",
         "Sakti Mahamboro",
-        "Modul Supervised Learning Regresi, Ekspor Hasil CSV, dan Pengujian Dataset",
+        "Pengelolaan Aset Identitas UNY, Kolaborasi Pembaruan UI, Penanganan Data Imbalanced, Penyusunan Dataset Contoh, serta Pengujian",
     ),
 ]
 
@@ -45,68 +45,64 @@ SYSTEM_SPECS = [
 
 WORKFLOW_TEXT = (
     "Unggah dataset CSV Anda atau muat salah satu dataset contoh yang tersedia, aplikasi "
-    "akan menampilan ringkasan variabel dan missing value. Kemudian pilih metode Supervised "
+    "akan menampilkan ringkasan variabel dan missing value. Kemudian pilih metode Supervised "
     "Learning atau Unsupervised Learning beserta parameternya. Seluruh hasil evaluasi, grafik, "
     "dan tabel prediksi maupun hasil klasifikasi dan clustering dapat diunduh kembali dalam "
-    "format CSV pada modul Hasil. "
+    "format CSV pada modul Hasil."
 )
 
 METHOD_CARDS = [
     (
-        "Supervised: Klasifikasi",
+        "Supervised Klasifikasi",
         "Random Forest, Decision Tree, Support Vector Machine (SVM), AdaBoost, Bagging, "
         "Gradient Boosting, dan Logistic Regression",
     ),
     (
-        "Supervised: Regresi",
+        "Supervised Regresi",
         "Random Forest, Decision Tree, Support Vector Regression (SVR), Regresi Nonlinear, "
         "AdaBoost, Bagging, dan Gradient Boosting",
     ),
     (
-        "Unsupervised: Clustering",
-        "Analisis Klaster Hirearki dan K-means sebagai baseline, serta metode Advanced Clustering "
-        "yakni: Fuzzy C-Means (FCM), GMM (EM), DBSCAN, Graph-Based Louvain, dan Mean-Shift.",
+        "Unsupervised Clustering",
+        "Analisis Klaster Hierarki dan K-Means sebagai baseline, serta metode Advanced Clustering "
+        "yakni Fuzzy C-Means (FCM), GMM (EM), DBSCAN, Graph-Based Louvain, dan Mean-Shift.",
     ),
 ]
-
 
 def _html_table(headers: list[str], rows_html: str) -> None:
     head = "".join(f"<th>{h}</th>" for h in headers)
     st.html(
-        '<div class="table-scroll-wrap"><table class="editorial-table">'
+        '<div class="table-scroll-wrap"><table class="info-table">'
         f"<thead><tr>{head}</tr></thead><tbody>{rows_html}</tbody></table></div>"
     )
 
-
-def _paper_card(title: str, body: str) -> None:
-    st.html(f'<div class="paper-card"><h4>{title}</h4><p>{body}</p></div>')
-
-
-def _render_quick_nav() -> None:
-    st.markdown("#### Akses Cepat Modul")
+def _render_overview_row() -> None:
+    specs_rows = "".join(f"<tr><td>{k}</td><td class='mono-val'>{v}</td></tr>" for k, v in SYSTEM_SPECS)
     st.html(
-        '<div class="card-grid-2">'
-        '<div class="bento-subcard">'
-        '<h4><i class="bi bi-sliders icon-lead"></i>Supervised Learning</h4>'
-        "<p>Bangun model klasifikasi atau regresi dengan data berlabel serta validasi train/test.</p>"
+        '<div class="home-overview-grid">'
+        '<div class="info-card">'
+        '<h4><i class="bi bi-signpost-split icon-lead"></i>Alur Kerja Analisis</h4>'
+        f"<p>{WORKFLOW_TEXT}</p>"
         "</div>"
-        '<div class="bento-subcard">'
-        '<h4><i class="bi bi-diagram-3 icon-lead"></i>Unsupervised Learning</h4>'
-        "<p>Temukan pola tersembunyi melalui clustering baseline maupun advanced clustering.</p>"
-        "</div>"
+        '<div class="table-scroll-wrap"><table class="info-table">'
+        "<thead><tr><th>Ketentuan Sistem</th><th>Spesifikasi</th></tr></thead>"
+        f"<tbody>{specs_rows}</tbody></table></div>"
         "</div>"
     )
-    nav_c1, nav_c2 = st.columns(2, gap="medium")
-    with nav_c1:
+
+def _render_quick_nav() -> None:
+    render_section_header("Akses Cepat Modul", icon="bi-lightning-charge")
+    c1, c2, c3, c4 = st.columns(4, gap="medium")
+    with c1:
         nav_button("Unggah Dataset CSV", "home_go_upload", PAGE_UPLOAD, primary=True, stretch=True)
+    with c2:
         nav_button("Supervised Learning", "home_go_sup", PAGE_SUPERVISED, stretch=True)
-    with nav_c2:
+    with c3:
         nav_button("Unsupervised Learning", "home_go_unsup", PAGE_UNSUPERVISED, stretch=True)
+    with c4:
         nav_button("Hasil dan Unduh", "home_go_res", PAGE_RESULTS, stretch=True)
 
-
 def render_home_page() -> None:
-    """Render application overview, Bento KPI strip, quick navigation, and Tim E roster."""
     render_page_header(
         index_label="Pembelajaran Mesin Statistika UNY",
         title="Selamat Datang di StatML Studio",
@@ -120,23 +116,18 @@ def render_home_page() -> None:
     render_metric_strip(
         [
             ("Dataset Contoh", "6", "Bersih, Imbalanced, Skewed, Outlier", "bi-database"),
-            ("Model Supervised", "14", "7 Klasifikasi & 7 Regresi", "bi-cpu"),
-            ("Metode Clustering", "7", "Baseline & Advanced", "bi-diagram-3"),
+            ("Model Supervised", "14", "7 Klasifikasi dan 7 Regresi", "bi-cpu"),
+            ("Metode Clustering", "7", "Baseline dan Advanced", "bi-diagram-3"),
             ("Batas Data", "5 MB", "Maks. 5.000 baris / 30 kolom", "bi-hdd"),
         ]
     )
 
-    col_main, col_specs = st.columns([1.3, 1.0], gap="large")
-    with col_main:
-        _paper_card("Alur Kerja Analisis", WORKFLOW_TEXT)
-        _render_quick_nav()
-    with col_specs:
-        rows = "".join(f"<tr><td>{k}</td><td class='mono-val'>{v}</td></tr>" for k, v in SYSTEM_SPECS)
-        _html_table(["Ketentuan Sistem", "Spesifikasi"], rows)
+    _render_overview_row()
+    _render_quick_nav()
 
     render_section_header("Cakupan Metode Analisis", icon="bi-grid")
     cards_html = "".join(
-        f'<div class="paper-card"><h4>{title}</h4><p>{body}</p></div>'
+        f'<div class="info-card"><h4>{title}</h4><p>{body}</p></div>'
         for title, body in METHOD_CARDS
     )
     st.html(f'<div class="card-grid-3">{cards_html}</div>')

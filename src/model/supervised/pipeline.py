@@ -1,4 +1,4 @@
-"""End-to-end supervised analysis: clean, split, fit, and evaluate."""
+"""Alur utama untuk melatih dan mengevaluasi model supervised."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from src.model.supervised.preprocessing import (
     split_data,
 )
 from src.model.supervised.resampling import resample_training_data
-
+from src.model.transforms import validate_numeric_transform
 
 def run_supervised_analysis(
     df: pd.DataFrame,
@@ -41,7 +41,6 @@ def run_supervised_analysis(
     imbalance_strategy: str = "none",
     split_strategy: str = "stratified",
 ) -> dict[str, Any]:
-    """Run leak-free supervised preprocessing, train/test split, fitting, and evaluation."""
     work_df, dropped_target_na, dropped_feature_na = clean_rows(
         df, target_col, feature_cols, impute_strategy
     )
@@ -54,6 +53,17 @@ def run_supervised_analysis(
     else:
         X_train, X_test, y_train, y_test = split_data(X, y, stratify, test_size, random_state)
 
+    if task == "Klasifikasi" and y_train.nunique() < 2:
+        raise ValueError(
+            "Data latih hanya memiliki 1 kelas setelah pembagian data. "
+            "Kurangi proporsi data uji atau gunakan data dengan lebih banyak sampel pada kelas minoritas."
+        )
+
+    if transform_method != "none":
+        num_cols = X_train.select_dtypes(include=["number"]).columns.tolist()
+        if num_cols:
+            validate_numeric_transform(X_test[num_cols].to_numpy(dtype=float), transform_method)
+
     preprocessor = build_preprocessor(
         X_train,
         feature_cols,
@@ -61,8 +71,6 @@ def run_supervised_analysis(
         scale_numeric,
         transform_method=transform_method,
     )
-    estimator = build_estimator(task, algo_name, params, random_state=int(random_state))
-
     imbalance_note = ""
     y_train_fit = y_train.to_numpy()
     if task == "Klasifikasi" and imbalance_strategy != "none":
@@ -71,12 +79,20 @@ def run_supervised_analysis(
             X_tr, y_train_fit, imbalance_strategy, int(random_state)
         )
         y_train_fit = y_fit
+        min_cls_cnt = int(pd.Series(y_train_fit).value_counts().min())
+        estimator = build_estimator(
+            task, algo_name, params, random_state=int(random_state), min_class_count=min_cls_cnt
+        )
         if sw is not None:
             estimator.fit(X_fit, y_fit, sample_weight=sw)
         else:
             estimator.fit(X_fit, y_fit)
         pipeline = Pipeline([("preprocessor", preprocessor), ("model", estimator)])
     else:
+        min_cls_cnt = int(y_train.value_counts().min()) if task == "Klasifikasi" else None
+        estimator = build_estimator(
+            task, algo_name, params, random_state=int(random_state), min_class_count=min_cls_cnt
+        )
         steps: list[tuple[str, Any]] = [("preprocessor", preprocessor)]
         basis = nonlinear_basis_step(task, algo_name, params)
         if basis is not None:
@@ -119,6 +135,6 @@ def run_supervised_analysis(
             y, y_train, y_train_fit, y_test, labels
         )
     else:
-        n_features = len(fi_df) if fi_df is not None else len(feature_cols)
+        n_features = int(pipeline[:-1].transform(X_test.iloc[:1]).shape[1])
         result.update(evaluate_regression(X_test, y_test, y_pred, n_features, target_col))
     return result

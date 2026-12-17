@@ -1,12 +1,10 @@
-"""Fuzzy C-Means (Bezdek, 1981) implementation with fuzzy validity indices."""
+"""Implementasi algoritma Fuzzy C-Means dan indeks validitasnya."""
 
 from __future__ import annotations
 
 import numpy as np
 
-
 class FuzzyCMeans:
-    """Vectorized Fuzzy C-Means clustering on CPU."""
 
     def __init__(
         self,
@@ -57,14 +55,12 @@ class FuzzyCMeans:
             denom = np.where(denom == 0.0, 1e-12, denom)
             centers = (um.T @ X_arr) / denom
 
-            # Pairwise Euclidean distances (n_samples, n_clusters)
             diff = X_arr[:, None, :] - centers[None, :, :]
             dist = np.linalg.norm(diff, axis=2)
 
             obj = float(np.sum(um * (dist ** 2)))
             history.append(obj)
 
-            # Handle exact matches to cluster centers without divide-by-zero
             zero_mask = dist <= 1e-12
             has_zero = np.any(zero_mask, axis=1)
 
@@ -75,8 +71,8 @@ class FuzzyCMeans:
 
             if np.any(~has_zero):
                 d_nz = dist[~has_zero]
-                # u_ij = 1 / sum_k (d_ij / d_ik)^(2/(m-1))
-                inv_d = d_nz ** (-exponent)
+                d_min = np.min(d_nz, axis=1, keepdims=True)
+                inv_d = (d_nz / d_min) ** (-exponent)
                 u_new[~has_zero] = inv_d / np.sum(inv_d, axis=1, keepdims=True)
 
             max_diff = float(np.max(np.abs(u_new - u)))
@@ -90,17 +86,16 @@ class FuzzyCMeans:
         self.n_iter_ = n_iter
         self.objective_history_ = history
 
-        # Fuzzy validity indices
         self.partition_coefficient_ = float(np.mean(np.sum(u ** 2, axis=1)))
         u_clipped = np.clip(u, 1e-12, 1.0)
         self.partition_entropy_ = float(-np.mean(np.sum(u * np.log(u_clipped), axis=1)))
 
-        # Xie-Beni index: compactness / minimum inter-center squared distance
+        final_diff = X_arr[:, None, :] - centers[None, :, :]
+        final_jm = float(np.sum((u ** self.m) * np.sum(final_diff ** 2, axis=2)))
         center_diff = centers[:, None, :] - centers[None, :, :]
         center_dist_sq = np.sum(center_diff ** 2, axis=2)
         np.fill_diagonal(center_dist_sq, np.inf)
         min_center_sq = float(np.min(center_dist_sq))
-        final_jm = history[-1] if history else 0.0
         if min_center_sq > 1e-12:
             self.xie_beni_ = float(final_jm / (n_samples * min_center_sq))
         else:

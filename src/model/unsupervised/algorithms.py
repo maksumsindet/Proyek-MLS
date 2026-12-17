@@ -1,4 +1,4 @@
-"""Clustering algorithm catalogue and short methodological notes."""
+"""Daftar algoritma clustering beserta penjelasan singkatnya."""
 
 from __future__ import annotations
 
@@ -51,7 +51,5 @@ CLUSTERING_NOTES: dict[str, str] = {
     ),
 }
 
-
 def get_clustering_notes(algo_name: str) -> str:
-    """Return concise Indonesian methodological note for a clustering algorithm."""
     return CLUSTERING_NOTES.get(algo_name, "Algoritma unsupervised learning berbasis CPU.")

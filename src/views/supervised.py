@@ -1,4 +1,4 @@
-"""Supervised Learning page for StatML Studio."""
+"""Halaman pengaturan dan eksekusi Supervised Learning."""
 
 from __future__ import annotations
 
@@ -30,12 +30,10 @@ from src.views.options import (
 from src.views.supervised_params import render_supervised_params
 from src.views.supervised_results import render_supervised_results
 
-
 def render_supervised_page() -> None:
-    """Render Supervised Learning configuration, execution, and interactive evaluation."""
     render_page_header(
         index_label="Pembelajaran Terawasi",
-        title="Supervised Learning: Klasifikasi dan Regresi",
+        title="Supervised Learning - Klasifikasi dan Regresi",
         subtitle=(
             "Pilih variabel target dan fitur, tentukan jenis tugas serta algoritma, "
             "atur proporsi data latih dan uji, lalu jalankan evaluasi model."
@@ -78,7 +76,7 @@ def render_supervised_page() -> None:
                 key=f"sup_task_{target_col}",
                 help=rec_reason,
             )
-            st.caption(f"Rekomendasi otomatis: {rec_task}. {rec_reason}")
+            st.caption(f"Rekomendasi otomatis adalah {rec_task}. {rec_reason}")
 
         with c_var2:
             available_features = [c for c in all_cols if c != target_col]
@@ -186,9 +184,9 @@ def render_supervised_page() -> None:
                 )
                 add_history(
                     {
-                        "Tipe": f"Supervised ({task})",
+                        "Tipe": f"Supervised - {task}",
                         "Algoritma": algo_name,
-                        "Target / Fitur": f"Y: {target_col} ({len(feature_cols)} fitur)",
+                        "Target / Fitur": f"Target {target_col}, {len(feature_cols)} fitur",
                         "Ukuran Sampel": f"Train {res['n_train']} / Test {res['n_test']}",
                         "Ringkasan Metrik": primary_metric,
                     }

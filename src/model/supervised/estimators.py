@@ -1,4 +1,4 @@
-"""Build scikit-learn estimators from UI parameter dictionaries."""
+"""Fungsi untuk membuat objek model supervised sesuai parameter pilihan."""
 
 from __future__ import annotations
 
@@ -24,12 +24,9 @@ from src.model.supervised.algorithms import NONLINEAR_REGRESSION
 Params = dict[str, Any]
 Factory = Callable[[Params, int], Any]
 
-
 def _depth(params: Params) -> int | None:
-    """Convert UI max_depth (None or 0 = unlimited) to a sklearn value."""
     max_depth = params.get("max_depth")
     return None if max_depth in (None, 0) else int(max_depth)
-
 
 def _boost_kwargs(p: Params, default_n: int, default_lr: float) -> dict[str, Any]:
     return {
@@ -37,17 +34,14 @@ def _boost_kwargs(p: Params, default_n: int, default_lr: float) -> dict[str, Any
         "learning_rate": float(p.get("learning_rate", default_lr)),
     }
 
-
 def _bagging_kwargs(p: Params) -> dict[str, Any]:
     return {
         "n_estimators": int(p.get("n_estimators", 30)),
         "max_samples": float(p.get("max_samples", 0.8)),
     }
 
-
 def _gb_kwargs(p: Params) -> dict[str, Any]:
     return {**_boost_kwargs(p, 100, 0.1), "max_depth": int(p.get("max_depth", 3))}
-
 
 CLASSIFIER_FACTORIES: dict[str, Factory] = {
     "Random Forest Classifier": lambda p, rs: RandomForestClassifier(
@@ -62,15 +56,11 @@ CLASSIFIER_FACTORIES: dict[str, Factory] = {
         criterion=p.get("criterion", "gini"),
         random_state=rs,
     ),
-    "Support Vector Machine (SVC)": lambda p, rs: CalibratedClassifierCV(
-        SVC(
-            C=float(p.get("C", 1.0)),
-            kernel=p.get("kernel", "rbf"),
-            gamma=p.get("gamma", "scale"),
-            random_state=rs,
-        ),
-        cv=3,
-        ensemble=False,
+    "Support Vector Machine (SVC)": lambda p, rs: SVC(
+        C=float(p.get("C", 1.0)),
+        kernel=p.get("kernel", "rbf"),
+        gamma=p.get("gamma", "scale"),
+        random_state=rs,
     ),
     "AdaBoost Classifier": lambda p, rs: AdaBoostClassifier(**_boost_kwargs(p, 50, 1.0), random_state=rs),
     "Bagging Classifier": lambda p, rs: BaggingClassifier(**_bagging_kwargs(p), random_state=rs),
@@ -104,11 +94,22 @@ REGRESSOR_FACTORIES: dict[str, Factory] = {
     "Gradient Boosting Regressor": lambda p, rs: GradientBoostingRegressor(**_gb_kwargs(p), random_state=rs),
 }
 
-
-def build_estimator(task: str, algo_name: str, params: Params, random_state: int) -> Any:
-    """Instantiate scikit-learn estimator for the chosen task and algorithm."""
+def build_estimator(
+    task: str,
+    algo_name: str,
+    params: Params,
+    random_state: int,
+    min_class_count: int | None = None,
+) -> Any:
     factories = CLASSIFIER_FACTORIES if task == "Klasifikasi" else REGRESSOR_FACTORIES
     factory = factories.get(algo_name)
     if factory is None:
         raise ValueError(f"Algoritma '{algo_name}' tidak dikenali untuk tugas '{task}'.")
-    return factory(params, random_state)
+
+    estimator = factory(params, random_state)
+    if algo_name == "Support Vector Machine (SVC)":
+        if min_class_count is not None and min_class_count < 2:
+            return estimator
+        cv_folds = 2 if (min_class_count is not None and min_class_count < 3) else 3
+        return CalibratedClassifierCV(estimator, cv=cv_folds, ensemble=False)
+    return estimator

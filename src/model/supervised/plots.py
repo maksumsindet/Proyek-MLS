@@ -1,4 +1,4 @@
-"""Plotly charts for supervised model evaluation."""
+"""Grafik evaluasi hasil klasifikasi dan regresi."""
 
 from __future__ import annotations
 
@@ -11,9 +11,7 @@ import plotly.graph_objects as go
 
 from src.ui.theme import CHART_COLORS, PALETTE, apply_chart_theme
 
-
 def plot_confusion_matrix(cm: np.ndarray, labels: list[str]) -> go.Figure:
-    """Create annotated confusion matrix heatmap."""
     fig = px.imshow(
         cm,
         x=labels,
@@ -32,9 +30,7 @@ def plot_confusion_matrix(cm: np.ndarray, labels: list[str]) -> go.Figure:
         height=400,
     )
 
-
 def plot_roc_curve(roc_data: dict[str, Any]) -> go.Figure:
-    """Create binary ROC curve figure."""
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
@@ -62,9 +58,7 @@ def plot_roc_curve(roc_data: dict[str, Any]) -> go.Figure:
         height=400,
     )
 
-
 def plot_actual_vs_predicted(y_true: np.ndarray, y_pred: np.ndarray) -> go.Figure:
-    """Create scatter plot of actual vs predicted continuous target values."""
     min_val = float(min(np.min(y_true), np.min(y_pred)))
     max_val = float(max(np.max(y_true), np.max(y_pred)))
 
@@ -95,9 +89,7 @@ def plot_actual_vs_predicted(y_true: np.ndarray, y_pred: np.ndarray) -> go.Figur
         height=410,
     )
 
-
 def plot_residuals(y_pred: np.ndarray, residuals: np.ndarray) -> go.Figure:
-    """Create residual vs predicted plot with zero reference line."""
     fig = go.Figure(
         go.Scatter(
             x=y_pred,
@@ -116,9 +108,7 @@ def plot_residuals(y_pred: np.ndarray, residuals: np.ndarray) -> go.Figure:
         height=410,
     )
 
-
 def plot_feature_importance(fi_df: pd.DataFrame) -> go.Figure:
-    """Create horizontal bar chart of top feature importances."""
     ordered = fi_df.sort_values("Kepentingan", ascending=True)
     fig = go.Figure(
         go.Bar(

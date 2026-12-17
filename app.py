@@ -1,4 +1,4 @@
-"""Main entrypoint for StatML Studio Streamlit application."""
+"""File utama untuk menjalankan aplikasi Streamlit StatML Studio."""
 
 from __future__ import annotations
 
@@ -22,16 +22,24 @@ from src.views import (
     render_upload_page,
 )
 
+from src.views.options import (
+    PAGE_HOME,
+    PAGE_RESULTS,
+    PAGE_SUPERVISED,
+    PAGE_UNSUPERVISED,
+    PAGE_UPLOAD,
+)
+
 PAGE_RENDERERS = {
-    "Beranda": render_home_page,
-    "Unggah Data": render_upload_page,
-    "Supervised Learning": render_supervised_page,
-    "Unsupervised Learning": render_unsupervised_page,
-    "Hasil dan Unduh": render_results_page,
+    PAGE_HOME: render_home_page,
+    PAGE_UPLOAD: render_upload_page,
+    PAGE_SUPERVISED: render_supervised_page,
+    PAGE_UNSUPERVISED: render_unsupervised_page,
+    PAGE_RESULTS: render_results_page,
 }
 
 st.set_page_config(
-    page_title="StatML Studio | Pembelajaran Mesin Statistika UNY",
+    page_title="StatML Studio - Pembelajaran Mesin Statistika UNY",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -39,7 +47,7 @@ st.set_page_config(
 inject_styles()
 
 for key, default in (
-    ("page", "Beranda"),
+    ("page", PAGE_HOME),
     ("pending_page", None),
     ("df", None),
     ("data_meta", None),
@@ -55,7 +63,7 @@ if st.session_state["pending_page"] in PAGES:
     st.session_state["pending_page"] = None
 
 if st.session_state["page"] not in PAGE_RENDERERS:
-    st.session_state["page"] = "Beranda"
+    st.session_state["page"] = PAGE_HOME
 
 with st.sidebar:
     logo_uri = load_uny_logo_data_uri()
@@ -92,20 +100,33 @@ with st.sidebar:
     uns_res = st.session_state.get("unsupervised_result")
 
     ds_txt = (
-        f"{meta['filename']} ({meta['rows']:,} x {meta['cols']})"
+        f"{meta['filename']} - {meta['rows']:,} x {meta['cols']}"
         if meta
         else "Belum ada dataset"
     )
     sup_txt = sup_res["algorithm"] if sup_res else "Belum dijalankan"
     uns_txt = uns_res["algorithm"] if uns_res else "Belum dijalankan"
 
+    ds_cls = "sidebar-status-val is-active" if meta else "sidebar-status-val"
+    sup_cls = "sidebar-status-val is-active" if sup_res else "sidebar-status-val"
+    uns_cls = "sidebar-status-val is-active" if uns_res else "sidebar-status-val"
+
     st.html(
         f"""
         <div class="sidebar-status">
             <div class="sidebar-status-title"><i class="bi bi-activity icon-lead"></i>Status Sesi</div>
-            <div><i class="bi bi-table icon-lead"></i><strong>Dataset:</strong> {html.escape(ds_txt)}</div>
-            <div><i class="bi bi-cpu icon-lead"></i><strong>Supervised:</strong> {html.escape(sup_txt)}</div>
-            <div><i class="bi bi-diagram-3 icon-lead"></i><strong>Unsupervised:</strong> {html.escape(uns_txt)}</div>
+            <div class="sidebar-status-item">
+                <div class="sidebar-status-label"><i class="bi bi-table icon-lead"></i>Dataset</div>
+                <div class="{ds_cls}">{html.escape(ds_txt)}</div>
+            </div>
+            <div class="sidebar-status-item">
+                <div class="sidebar-status-label"><i class="bi bi-cpu icon-lead"></i>Supervised</div>
+                <div class="{sup_cls}">{html.escape(sup_txt)}</div>
+            </div>
+            <div class="sidebar-status-item">
+                <div class="sidebar-status-label"><i class="bi bi-diagram-3 icon-lead"></i>Unsupervised</div>
+                <div class="{uns_cls}">{html.escape(uns_txt)}</div>
+            </div>
         </div>
         """
     )

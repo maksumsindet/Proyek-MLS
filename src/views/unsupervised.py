@@ -1,4 +1,4 @@
-"""Unsupervised Learning page for StatML Studio."""
+"""Halaman pengaturan dan eksekusi Unsupervised Learning."""
 
 from __future__ import annotations
 
@@ -23,12 +23,10 @@ from src.views.options import IMPUTE_OPTIONS, PAGE_UPLOAD, SCALING_OPTIONS, TRAN
 from src.views.unsupervised_params import preview_scaled_matrix, render_clustering_params
 from src.views.unsupervised_results import render_unsupervised_results
 
-
 def render_unsupervised_page() -> None:
-    """Render Unsupervised Learning configuration, execution, and cluster visualizations."""
     render_page_header(
         index_label="Pembelajaran Tak Terawasi",
-        title="Unsupervised Learning: Baseline dan Advanced Clustering",
+        title="Unsupervised Learning - Baseline dan Advanced Clustering",
         subtitle=(
             "Pilih fitur numerik, tentukan algoritma clustering dari metode baseline hingga "
             "advanced seperti Fuzzy C-Means, GMM, DBSCAN, Graph-Based Louvain, dan Mean-Shift, "
@@ -71,7 +69,7 @@ def render_unsupervised_page() -> None:
         algo_name = st.selectbox(
             "Pilih Algoritma Clustering",
             options=CLUSTERING_ALGORITHMS,
-            index=2,  # Default to Fuzzy C-Means / FCM (Advanced)
+            index=2,
             key="uns_algo_select",
         )
         st.caption(get_clustering_notes(algo_name))
@@ -104,7 +102,13 @@ def render_unsupervised_page() -> None:
 
         suggested_eps = 0.5
         if algo_name == DBSCAN_NAME and feature_cols:
-            X_preview = preview_scaled_matrix(df, feature_cols, SCALING_OPTIONS[scaling_label])
+            X_preview = preview_scaled_matrix(
+                df,
+                feature_cols,
+                SCALING_OPTIONS[scaling_label],
+                impute_strategy=IMPUTE_OPTIONS[impute_label],
+                transform_method=TRANSFORM_OPTIONS[transform_label],
+            )
             if X_preview is not None:
                 suggested_eps = suggest_dbscan_eps(X_preview, k=5)
 
@@ -129,7 +133,7 @@ def render_unsupervised_page() -> None:
                 sil_txt = f"{sil_val:.4f}" if sil_val is not None else "N/A"
                 add_history(
                     {
-                        "Tipe": "Unsupervised (Clustering)",
+                        "Tipe": "Unsupervised - Clustering",
                         "Algoritma": algo_name,
                         "Target / Fitur": f"{len(feature_cols)} fitur numerik",
                         "Ukuran Sampel": f"{res['n_samples']} observasi",

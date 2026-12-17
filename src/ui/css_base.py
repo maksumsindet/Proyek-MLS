@@ -1,28 +1,23 @@
-"""Base CSS: UNY Blue Bento variables, layout, typography, cards, and KPI strip."""
+"""CSS dasar untuk warna, font, kartu, dan ringkasan metrik."""
 
 BASE_CSS = """
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css");
 
 :root {
-    --bg-paper: #EEF3FA;
+    --bg-main: #EEF3FA;
     --surface: #FFFFFF;
-    --sidebar-bg: #FFFFFF;
     --border-subtle: #DDE6F2;
-    --border-strong: #94A3B8;
     --ink-primary: #0F172A;
     --ink-secondary: #475569;
     --primary: #002D72;
     --primary-hover: #0B4F9C;
     --primary-soft: #EAF2FC;
-    --accent: #002D72;
-    --accent-hover: #0B4F9C;
-    --gold: #D4A017;
     --shadow-card: 0 2px 10px rgba(0, 45, 114, 0.05);
 }
 
 html, body, .stApp, [data-testid="stAppViewContainer"] {
-    background-color: var(--bg-paper);
+    background-color: var(--bg-main);
     color: var(--ink-primary);
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     overflow-x: hidden;
@@ -34,7 +29,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 }
 
 [data-testid="stHeader"] {
-    background-color: var(--bg-paper);
+    background-color: var(--bg-main);
 }
 
 h1, h2, h3, h4, h5, p, li, label, span, div {
@@ -53,7 +48,7 @@ code, pre, .mono-val {
     font-variant-numeric: tabular-nums;
 }
 
-.topbar-bento {
+.topbar {
     background-color: var(--surface);
     border: 1px solid var(--border-subtle);
     border-radius: 14px;
@@ -149,7 +144,7 @@ code, pre, .mono-val {
     overflow-wrap: anywhere;
 }
 
-.paper-card,
+.info-card,
 .empty-state-box {
     background-color: var(--surface);
     border: 1px solid var(--border-subtle);
@@ -159,24 +154,14 @@ code, pre, .mono-val {
     box-shadow: var(--shadow-card);
 }
 
-.bento-subcard {
-    background-color: #F4F8FD;
-    border: 1px solid var(--border-subtle);
-    border-radius: 12px;
-    padding: 1rem 1.1rem;
-    margin-bottom: 0.75rem;
-}
-
-.paper-card h4,
-.bento-subcard h4 {
+.info-card h4 {
     font-size: 0.98rem;
     font-weight: 700;
     color: var(--ink-primary);
     margin: 0 0 0.35rem 0;
 }
 
-.paper-card p,
-.bento-subcard p {
+.info-card p {
     font-size: 0.9rem;
     line-height: 1.5;
     color: var(--ink-secondary);
@@ -265,12 +250,25 @@ code, pre, .mono-val {
     margin: 0;
 }
 
-.card-grid-2 {
+.home-overview-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin-bottom: 0.85rem;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.15rem;
     align-items: stretch;
+}
+
+.home-overview-grid > *,
+.home-overview-grid .info-card,
+.home-overview-grid .info-table {
+    height: 100%;
+    margin-bottom: 0;
+}
+
+.home-overview-grid .info-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
 }
 
 .card-grid-3 {
@@ -281,7 +279,6 @@ code, pre, .mono-val {
     align-items: stretch;
 }
 
-.card-grid-2 > *,
 .card-grid-3 > * {
     height: 100%;
     margin-bottom: 0;

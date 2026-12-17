@@ -1,4 +1,4 @@
-"""Plotly charts for cluster membership, sizes, and profiles."""
+"""Grafik sebaran cluster 2D, jumlah anggota cluster, dan heatmap profil."""
 
 from __future__ import annotations
 
@@ -10,14 +10,12 @@ import plotly.graph_objects as go
 from src.ui.theme import CHART_COLORS, NOISE_COLOR, PALETTE, apply_chart_theme
 from src.model.unsupervised.pipeline import cluster_name
 
-
 def plot_cluster_scatter_2d(
     coords_2d: np.ndarray,
     labels: np.ndarray,
     axis_labels: tuple[str, str],
     centers_2d: np.ndarray | None = None,
 ) -> go.Figure:
-    """Create 2D cluster scatter plot with optional centroids and noise styling."""
     fig = go.Figure()
     color_idx = 0
     for lbl in sorted(np.unique(labels).tolist()):
@@ -61,20 +59,20 @@ def plot_cluster_scatter_2d(
         height=440,
     )
 
-
 def plot_cluster_sizes(labels: np.ndarray) -> go.Figure:
-    """Create bar chart showing observation counts per cluster."""
-    counts = pd.Series([cluster_name(lbl) for lbl in labels]).value_counts().sort_index()
+    unique_lbls = sorted(np.unique(labels).tolist(), key=lambda x: (int(x) == -1, int(x)))
+    names = [cluster_name(lbl) for lbl in unique_lbls]
+    values = [int(np.sum(labels == lbl)) for lbl in unique_lbls]
     colors = [
         NOISE_COLOR if name == "Noise (-1)" else CHART_COLORS[i % len(CHART_COLORS)]
-        for i, name in enumerate(counts.index)
+        for i, name in enumerate(names)
     ]
     fig = go.Figure(
         go.Bar(
-            x=counts.index.tolist(),
-            y=counts.values.tolist(),
+            x=names,
+            y=values,
             marker_color=colors,
-            text=counts.values.tolist(),
+            text=values,
             textposition="outside",
         )
     )
@@ -86,21 +84,20 @@ def plot_cluster_sizes(labels: np.ndarray) -> go.Figure:
         height=390,
     )
 
-
 def plot_cluster_profile_heatmap(profile_df: pd.DataFrame, feature_cols: list[str]) -> go.Figure:
-    """Plot standardized (z-score) cluster centroid profile heatmap for interpretation."""
     mat = profile_df[feature_cols].to_numpy(dtype=float)
     if len(mat) > 1:
-        col_std = np.std(mat, axis=0)
-        col_std = np.where(col_std < 1e-9, 1.0, col_std)
-        z_mat = np.round((mat - np.mean(mat, axis=0)) / col_std, 2)
+        col_mean = np.nanmean(mat, axis=0)
+        col_std = np.nanstd(mat, axis=0)
+        col_std = np.where((col_std < 1e-9) | np.isnan(col_std), 1.0, col_std)
+        z_mat = np.nan_to_num(np.round((mat - col_mean) / col_std, 2), nan=0.0)
     else:
         z_mat = np.zeros_like(mat)
 
     fig = px.imshow(
         z_mat,
         x=feature_cols,
-        y=profile_df["Cluster"].tolist(),
+        y=profile_df.iloc[:, 0].tolist(),
         text_auto=True,
         color_continuous_scale=[[0.0, "#D4A017"], [0.5, "#F4F8FD"], [1.0, "#002D72"]],
         zmin=-2.0,

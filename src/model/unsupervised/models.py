@@ -1,4 +1,4 @@
-"""Fit each clustering algorithm and collect algorithm-specific outputs."""
+"""Fungsi untuk menjalankan tiap algoritma clustering."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ from src.model.unsupervised.fcm import FuzzyCMeans
 from src.model.unsupervised.graph import fit_louvain
 from src.model.unsupervised.metrics import kth_neighbor_distances, suggest_dbscan_eps
 
-
 @dataclass
 class ClusterFit:
     labels: np.ndarray
@@ -32,10 +31,8 @@ class ClusterFit:
     diagnostic: dict[str, Any] = field(default_factory=dict)
     model: Any = None
 
-
 def _k(params: dict[str, Any], n: int) -> int:
     return min(int(params.get("n_clusters", 3)), n - 1)
-
 
 def _fit_kmeans(X, p, rs) -> ClusterFit:
     n = len(X)
@@ -54,7 +51,6 @@ def _fit_kmeans(X, p, rs) -> ClusterFit:
         model=km,
     )
 
-    # Elbow curve for k = 2..min(8, n-1)
     max_k = min(8, n - 1)
     if max_k >= 2:
         ks = list(range(2, max_k + 1))
@@ -62,12 +58,10 @@ def _fit_kmeans(X, p, rs) -> ClusterFit:
         fit.diagnostic = {"type": "elbow", "ks": ks, "inertias": inertias, "chosen_k": k}
     return fit
 
-
 def _fit_agglomerative(X, p, rs) -> ClusterFit:
     linkage = p.get("linkage", "ward")
     agg = AgglomerativeClustering(n_clusters=_k(p, len(X)), linkage=linkage)
     return ClusterFit(agg.fit_predict(X), algo_metrics={"Linkage": linkage}, model=agg)
-
 
 def _fit_fcm(X, p, rs) -> ClusterFit:
     k = _k(p, len(X))
@@ -91,7 +85,6 @@ def _fit_fcm(X, p, rs) -> ClusterFit:
     diag = {"type": "fcm", "max_membership": np.max(u, axis=1), "objective_history": fcm.objective_history_}
     return ClusterFit(fcm.labels_, fcm.centers_, metrics, extra, diag, model=fcm)
 
-
 def _fit_gmm(X, p, rs) -> ClusterFit:
     k = _k(p, len(X))
     gmm = GaussianMixture(
@@ -112,7 +105,6 @@ def _fit_gmm(X, p, rs) -> ClusterFit:
     diag = {"type": "gmm", "max_prob": np.max(probs, axis=1)}
     return ClusterFit(labels, gmm.means_, metrics, extra, diag, model=gmm)
 
-
 def _fit_dbscan(X, p, rs) -> ClusterFit:
     n = len(X)
     eps = float(p.get("eps", suggest_dbscan_eps(X)))
@@ -131,11 +123,9 @@ def _fit_dbscan(X, p, rs) -> ClusterFit:
     diag = {"type": "dbscan", "k_dist": k_dist, "eps": eps, "k_eff": k_eff}
     return ClusterFit(labels, algo_metrics=metrics, diagnostic=diag, model=db)
 
-
 def _fit_louvain(X, p, rs) -> ClusterFit:
     labels, metrics, graph = fit_louvain(X, p, rs)
     return ClusterFit(labels, algo_metrics=metrics, model={"graph": graph, "labels": labels})
-
 
 def _fit_mean_shift(X, p, rs) -> ClusterFit:
     if p.get("auto_bandwidth", True):
@@ -145,14 +135,19 @@ def _fit_mean_shift(X, p, rs) -> ClusterFit:
             bw = 1.0
     else:
         bw = float(p.get("bandwidth", 1.0))
-    ms = MeanShift(bandwidth=bw, bin_seeding=bool(p.get("bin_seeding", False)))
+    bin_seeding = bool(p.get("bin_seeding", False))
+    ms = MeanShift(bandwidth=bw, bin_seeding=bin_seeding)
+    try:
+        labels = ms.fit_predict(X)
+    except ValueError:
+        ms = MeanShift(bandwidth=bw, bin_seeding=False)
+        labels = ms.fit_predict(X)
     return ClusterFit(
-        ms.fit_predict(X),
+        labels,
         ms.cluster_centers_,
         {"Bandwidth Digunakan": round(bw, 4)},
         model=ms,
     )
-
 
 FITTERS: dict[str, Callable[[np.ndarray, dict[str, Any], int], ClusterFit]] = {
     KMEANS: _fit_kmeans,
@@ -164,9 +159,7 @@ FITTERS: dict[str, Callable[[np.ndarray, dict[str, Any], int], ClusterFit]] = {
     MEAN_SHIFT: _fit_mean_shift,
 }
 
-
 def fit_clustering(algo_name: str, X: np.ndarray, params: dict[str, Any], random_state: int) -> ClusterFit:
-    """Dispatch to the fitter registered for algo_name."""
     fitter = FITTERS.get(algo_name)
     if fitter is None:
         raise ValueError(f"Algoritma clustering '{algo_name}' tidak dikenali.")
